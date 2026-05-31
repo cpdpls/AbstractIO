@@ -4,27 +4,13 @@
 #include "stdio.h"
 #include <sys/types.h>
 #include "aio_errno.h"
+#include "aio.h"
 
 #define STR(x) #x
 #define TO_STRING(x) STR(x)
 
 typedef AIO_Ret_t (*__init_aio_func)(void);
-#define AIO_BOOTSTRAP aio_drivers_init
 
-/* Custom sections declaration on MacOS platform */
-#ifdef __APPLE__
-
-/* Actual pointers used to call each registered fs driver */
-extern uint8_t start_aio_init __asm("section$start$__DATA$__aio_init");
-extern uint8_t stop_aio_init  __asm("section$end$__DATA$__aio_init");
-
-#define AIO_DRIVER(fn) \
-static AIO_Ret_t (*__aio_init_##fn)(void) \
-    __attribute__((used, section("__DATA,__aio_init"))) = (fn)
-
-
-/* Custom sections declaration on Linux platform */
-#else
 
 /* Actual pointers used to call each registered fs driver */
 #define AIO_REGISTER_DRIVER(__driver__) \
@@ -42,31 +28,49 @@ static AIO_Ret_t (*__aio_init_##fn)(void) \
                     (__driver__).driver_name, status, aiostrerror(status)); \
         }\
         return status; \
-    } __attribute__((used, section("aio_init"))) \
-    static AIO_Ret_t (*__aio_bootstrap_##__driver__##_driver_ptr)(void) \
-    __attribute__((used, section("aio_init"))) = __aio_bootstrap_##__driver__##_driver
+    }\
+    AIO_BOOTSTRAP_REGISTER(__aio_bootstrap_##__driver__##_driver)
+
+
+/* Different platforms have different linker sections references*/
+/* Custom sections declaration on MacOS platform */
+#ifdef __APPLE__
+
+/* Actual pointers used to call each registered fs driver */
+extern uint8_t start_aio_init __asm("section$start$__DATA$__aio_init");
+extern uint8_t stop_aio_init  __asm("section$end$__DATA$__aio_init");
+
+#define AIO_DRIVER(fn) \
+static AIO_Ret_t (*__aio_init_##fn)(void) \
+    __attribute__((used, section("__DATA,__aio_init"))) = (fn)
+
+
+/* Custom sections declaration on Linux platform */
+#else
+
+#define AIO_BOOTSTRAP_REGISTER(__bootstrap_func__) \
+static AIO_Ret_t (*__bootstrap_func__##_driver_ptr)(void) \
+__attribute__((used, section("aio_init"))) = __bootstrap_func__
 
 extern __init_aio_func __start_aio_init;
 extern __init_aio_func __stop_aio_init;
 
-#define aio_register_init_driver(__init_driver) \
-    AIO_FS_DRIVER_INIT(__init_driver)
 
 #endif
 
-typedef struct aio_fs aio_fs;
+
 
 struct aio_ops
 {
-    AIO_Ret_t (*open)(aio_fs *, const char *path);
-    AIO_Ret_t (*close)(aio_fs * fs);
-    AIO_Ret_t (*read)(aio_fs * fs, size_t len, size_t *bytes_read, void *buf);
+    AIO_Ret_t (*close)(struct aio_fs * fs);
+    AIO_Ret_t (*read)(struct aio_fs * fs, size_t len, size_t *bytes_read, void *buf);
 };
 
 struct aio_driver
 {
     const char *driver_name;
     const char *scheme;
+    AIO_Ret_t (*open)(struct aio_fs *fs, const char *path);
     struct aio_ops ops;
     void (*init)(void);
     void (*exit)(void);
