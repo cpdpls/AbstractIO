@@ -1,8 +1,9 @@
 #ifndef __AIO_REG_H__
 #define __AIO_REG_H__
 
-#include "stdio.h"
-#include <sys/types.h>
+#include <stdio.h>
+#include <stdint.h>
+
 #include "aio_errno.h"
 #include "aio.h"
 
@@ -58,8 +59,6 @@ extern __init_aio_func __stop_aio_init;
 
 #endif
 
-
-
 struct aio_ops
 {
     AIO_Ret_t (*close)(struct aio_fs * fs);
@@ -76,9 +75,9 @@ struct aio_driver
     void (*exit)(void);
 };
 
-AIO_Ret_t aio_driver_register(struct aio_driver *dev_driver);
-void aio_drivers_init(void);
 
-void aio_unregister(struct aio_driver *dev_driver);
-void aio_unregister_all(void);
+
+AIO_Ret_t aio_driver_register(struct aio_driver *dev_driver);
+void aio_driver_unregister(struct aio_driver *dev_driver);
+
 #endif
