@@ -6,11 +6,9 @@ add_library(abstractio OBJECT)
 
 target_sources( abstractio
                 PRIVATE
-                #${CMAKE_CURRENT_LIST_DIR}/src/core/aio.c
-                #${CMAKE_CURRENT_LIST_DIR}/src/core/aio_util.c
                 ${CMAKE_CURRENT_LIST_DIR}/src/core/aio_driver.c
+                ${CMAKE_CURRENT_LIST_DIR}/src/core/aio_core.c
                 ${CMAKE_CURRENT_LIST_DIR}/src/core/aio_errno.c
-                #${CMAKE_CURRENT_LIST_DIR}/src/core/aio_fs.c
                 ${CMAKE_CURRENT_LIST_DIR}/src/drivers/aio_file.c
                 ${CMAKE_CURRENT_LIST_DIR}/src/drivers/aio_tcp.c
 )

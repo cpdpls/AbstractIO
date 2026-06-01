@@ -26,6 +26,12 @@
         !aio_list_entry_is_head(pos, head, member);			\
         pos = aio_list_next_entry(pos, member))
 
+#define aio_list_for_each_entry_safe(pos, n, head, member)			\
+	for (pos = aio_list_first_entry(head, typeof(*pos), member),	\
+		n = aio_list_next_entry(pos, member);			\
+	     !aio_list_entry_is_head(pos, head, member); 			\
+	     pos = n, n = aio_list_next_entry(n, member))
+        
 struct aio_list {
     struct aio_list *prev;
     struct aio_list *next;

@@ -13,7 +13,33 @@
 typedef AIO_Ret_t (*__init_aio_func)(void);
 
 
-/* Actual pointers used to call each registered fs driver */
+/* Different platforms have different linker sections references*/
+/* Custom sections declaration on MacOS platform */
+#ifdef __APPLE__
+
+    /* Actual pointers used to call each registered fs driver */
+    extern uint8_t start_aio_init __asm("section$start$__DATA$__aio_init");
+    extern uint8_t stop_aio_init  __asm("section$end$__DATA$__aio_init");
+
+    #define AIO_DRIVER(fn) \
+    static AIO_Ret_t (*__aio_init_##fn)(void) \
+    __attribute__((used, section("__DATA,__aio_init"))) = (fn)
+
+
+/* Custom sections declaration on Linux platform */
+#else
+
+    extern __init_aio_func __start_aio_init;
+    extern __init_aio_func __stop_aio_init;
+
+    #define AIO_BOOTSTRAP_REGISTER(__bootstrap_func__) \
+    static AIO_Ret_t (*__bootstrap_func__##_driver_ptr)(void) \
+    __attribute__((used, section("aio_init"))) = __bootstrap_func__
+
+#endif
+
+
+/* Actual pointers used to call each registered driver */
 #define AIO_REGISTER_DRIVER(__driver__) \
     static AIO_Ret_t __aio_bootstrap_##__driver__##_driver(void) \
     { \
@@ -23,7 +49,7 @@ typedef AIO_Ret_t (*__init_aio_func)(void);
         { \
             fprintf(stderr, "AIO BOOTSTRAP ERROR : Call to bootstrap \"%s (%p)\" "    \
                             "of driver \"%s\" returned (%d) --> %s "            \
-                            "-- Driver not loaded !\n",                          \
+                            "|| Driver not loaded !\n",                          \
                     TO_STRING(__aio_bootstrap_##__driver__##_driver),                \
                     (void*)&(__aio_bootstrap_##__driver__##_driver),                   \
                     (__driver__).driver_name, status, aiostrerror(status)); \
@@ -31,33 +57,6 @@ typedef AIO_Ret_t (*__init_aio_func)(void);
         return status; \
     }\
     AIO_BOOTSTRAP_REGISTER(__aio_bootstrap_##__driver__##_driver)
-
-
-/* Different platforms have different linker sections references*/
-/* Custom sections declaration on MacOS platform */
-#ifdef __APPLE__
-
-/* Actual pointers used to call each registered fs driver */
-extern uint8_t start_aio_init __asm("section$start$__DATA$__aio_init");
-extern uint8_t stop_aio_init  __asm("section$end$__DATA$__aio_init");
-
-#define AIO_DRIVER(fn) \
-static AIO_Ret_t (*__aio_init_##fn)(void) \
-    __attribute__((used, section("__DATA,__aio_init"))) = (fn)
-
-
-/* Custom sections declaration on Linux platform */
-#else
-
-#define AIO_BOOTSTRAP_REGISTER(__bootstrap_func__) \
-static AIO_Ret_t (*__bootstrap_func__##_driver_ptr)(void) \
-__attribute__((used, section("aio_init"))) = __bootstrap_func__
-
-extern __init_aio_func __start_aio_init;
-extern __init_aio_func __stop_aio_init;
-
-
-#endif
 
 struct aio_ops
 {
@@ -71,13 +70,10 @@ struct aio_driver
     const char *scheme;
     AIO_Ret_t (*open)(struct aio_fs *fs, const char *path);
     struct aio_ops ops;
-    void (*init)(void);
-    void (*exit)(void);
+    AIO_Ret_t (*init)(void);
+    AIO_Ret_t (*exit)(void);
 };
 
-
-
-AIO_Ret_t aio_driver_register(struct aio_driver *dev_driver);
-void aio_driver_unregister(struct aio_driver *dev_driver);
+AIO_Ret_t aio_driver_register(struct aio_driver *driver);
 
 #endif
