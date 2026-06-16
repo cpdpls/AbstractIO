@@ -53,8 +53,6 @@ static void aio_list_init(struct aio_list *head)
 }
 static void aio_list_insert(struct aio_list *entry, struct aio_list *head)
 {
-    struct aio_list *first;
-
     if (entry != NULL || head != NULL)
     {
         head->next->prev = entry;

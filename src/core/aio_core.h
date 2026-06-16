@@ -3,12 +3,14 @@
 
 #include "aio_errno.h"
 #include "aio_driver.h"
+#include "aio_list.h"
 
-typedef struct aio_driver_entry aio_driver_entry;
+struct aio_fs_entry
+{
+    struct aio_fs entry;
+    uint64_t total_bytes_r;         /* Holds a byte read counter */
+    uint64_t total_bytes_w;         /* Holds a byte written counter */
+    struct aio_list node;
 
-void AIO_BOOTSTRAP(void);
-void AIO_EXIT(void);
-
-AIO_Ret_t aio_core_add_driver_entry(struct aio_driver *driver);
-struct aio_driver_entry* aio_core_check_scheme_already_existing(struct aio_driver *driver);
+};
 #endif

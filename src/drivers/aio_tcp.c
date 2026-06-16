@@ -23,12 +23,12 @@ static struct aio_driver tester =
 static AIO_Ret_t file_open(struct aio_fs *fs, const char *path)
 {
     printf("TCP DRIVER : Call to OPEN \n");
-
+    return AIO_SUCCESS;
 }
 static AIO_Ret_t file_init(void)
 {
     printf("TCP DRIVER : Call to init !\n");
-
+    return AIO_SUCCESS;
 }
 
 static AIO_Ret_t file_close(struct aio_fs *fs)

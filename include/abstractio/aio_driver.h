@@ -18,12 +18,12 @@ typedef AIO_Ret_t (*__init_aio_func)(void);
 #ifdef __APPLE__
 
     /* Actual pointers used to call each registered fs driver */
-    extern uint8_t start_aio_init __asm("section$start$__DATA$__aio_init");
-    extern uint8_t stop_aio_init  __asm("section$end$__DATA$__aio_init");
+    extern __init_aio_func __start_aio_init __asm("section$start$__DATA$__aio_init");
+    extern __init_aio_func __stop_aio_init  __asm("section$end$__DATA$__aio_init");
 
-    #define AIO_DRIVER(fn) \
-    static AIO_Ret_t (*__aio_init_##fn)(void) \
-    __attribute__((used, section("__DATA,__aio_init"))) = (fn)
+    #define AIO_BOOTSTRAP_REGISTER(__bootstrap_func__) \
+    static AIO_Ret_t (*__bootstrap_func__##_driver_ptr)(void) \
+    __attribute__((used, section("__DATA,__aio_init"))) = __bootstrap_func__
 
 
 /* Custom sections declaration on Linux platform */
@@ -58,10 +58,19 @@ typedef AIO_Ret_t (*__init_aio_func)(void);
     }\
     AIO_BOOTSTRAP_REGISTER(__aio_bootstrap_##__driver__##_driver)
 
+struct aio_fs
+{
+    struct aio_driver *driver;      /* Pointer to which driver the fs belongs to */
+    void *priv;                     /* Private part to be allocated and used by the low-level driver*/
+};
+
 struct aio_ops
 {
     AIO_Ret_t (*close)(struct aio_fs * fs);
     AIO_Ret_t (*read)(struct aio_fs * fs, size_t len, size_t *bytes_read, void *buf);
+    AIO_Ret_t (*tell)(struct aio_fs *fs, size_t *curr_offset);
+    AIO_Ret_t (*seek)(struct aio_fs *fs, size_t offset, enum aio_whence_t whence);
+    AIO_Ret_t (*stat)(struct aio_fs *fs, struct aio_stat *stat);
 };
 
 struct aio_driver
