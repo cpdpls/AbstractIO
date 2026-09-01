@@ -5,13 +5,12 @@
 #include <stdint.h>
 
 #include "aio_errno.h"
-#include "aio.h"
+#include "aio_common.h"
 
 #define STR(x) #x
 #define TO_STRING(x) STR(x)
 
 typedef AIO_Ret_t (*__init_aio_func)(void);
-
 
 /* Different platforms have different linker sections references*/
 /* Custom sections declaration on MacOS platform */
@@ -77,6 +76,7 @@ struct aio_driver
 {
     const char *driver_name;
     const char *scheme;
+    enum aio_driver_type_t type;
     AIO_Ret_t (*open)(struct aio_fs *fs, const char *path);
     struct aio_ops ops;
     AIO_Ret_t (*init)(void);
@@ -86,3 +86,4 @@ struct aio_driver
 AIO_Ret_t aio_driver_register(struct aio_driver *driver);
 
 #endif
+ 

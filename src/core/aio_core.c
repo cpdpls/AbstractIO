@@ -124,7 +124,6 @@ AIO_Ret_t aio_open(const char *path, struct aio_fs **fs)
         goto cleanup_failure;
     }
 
-    
     /* Assign the driver */
     fs_entry->entry.driver = drvr_entry->driver;
 

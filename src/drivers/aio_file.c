@@ -29,6 +29,7 @@ static struct aio_driver file_drvr =
 {
     .driver_name = "File driver",
     .scheme = "FILE",
+    .type = E_AIO_DRIVER_PHYSICAL_TYPE,
     .init = file_init,
     .open = file_open,
     .exit = file_exit,

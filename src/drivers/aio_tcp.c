@@ -11,6 +11,7 @@ static struct aio_driver tester =
 {
     .driver_name = "TCP driver",
     .scheme = "TCP",
+    .type = E_AIO_DRIVER_STREAM_TYPE,
     .init = file_init,
     .open = file_open,
     .exit = file_exit,
