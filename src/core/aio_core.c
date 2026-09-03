@@ -3,11 +3,10 @@
 #include "aio_driver.h"
 #include "aio_list.h"
 #include "aio_driver_int.h"
-#include "aio_utils.h"
+#include "aio_utils_int.h"
 
 static void destroy_fs_entry(struct aio_fs_entry **entry);
 static struct aio_fs_entry *alloc_new_fs_entry(void);
-static AIO_Ret_t validate_fs_entry(struct aio_fs_entry *fs_entry);
 
 void AIO_BOOTSTRAP(void)
 {
@@ -78,12 +77,10 @@ AIO_Ret_t aio_open(const char *path, struct aio_fs **fs)
 {
     AIO_Ret_t status;
     char *scheme;
-    int scheme_length;
     struct aio_driver_entry *drvr_entry;
     struct aio_fs_entry *fs_entry;
-    uint8_t found;
-
-    found = 0;
+    size_t scheme_length;
+    
     scheme = NULL;
     fs_entry = NULL;
     
@@ -93,30 +90,14 @@ AIO_Ret_t aio_open(const char *path, struct aio_fs **fs)
         goto return_status;
     }
 
-    /* Let's first extract the scheme from the requested path */
-    status = aio_utils_extract_scheme(path, &scheme, &scheme_length);
+    status = aio_check_existing_scheme_from_path(path, &scheme_length, &drvr_entry);
+
     if (status != AIO_SUCCESS)
     {
-        /* No need to cleanup as allocation either succeeds or fails */
         goto return_status;
     }
     
-    /* Loop to search for the requested driver scheme */
-    aio_list_for_each_entry(drvr_entry, &drivers_list.node, node)
-    {
-        if (strcmp(scheme, drvr_entry->driver->scheme) == 0)
-        {
-            found = 1;
-            break;
-        }
-    }
-
-    /* Return the appropriate error if not found */
-    if (!found)
-    {
-        status = AIO_INVALID_BACKEND;
-        goto cleanup_failure;
-    }
+    
     fs_entry = alloc_new_fs_entry();
     if (fs_entry == NULL)
     {
@@ -143,14 +124,15 @@ AIO_Ret_t aio_open(const char *path, struct aio_fs **fs)
 
 cleanup_failure:
     destroy_fs_entry(&fs_entry);
-
-cleanup:
+    
+    cleanup:
     if (scheme != NULL)
     {
         free(scheme);
         scheme = NULL;
     }
-
+    *fs = NULL;
+    
 return_status:
     return status;
 }
@@ -295,26 +277,4 @@ static void destroy_fs_entry(struct aio_fs_entry **entry)
             (*entry) = NULL;
         }
     }
-}
-
-static AIO_Ret_t validate_fs_entry(struct aio_fs_entry *fs_entry)
-{
-    struct aio_fs_entry *iter_fs_entry;
-    struct aio_driver_entry *iter_driver;
-
-    /*  Since we can't trust the user with it's provided fs pointer, we can't dereference
-        fs_entry at this point. The alternative here is to loop over the registered drivers 
-        and compare this pointer with their entries respectively
-    */
-
-    aio_list_for_each_entry(iter_driver, &drivers_list.node, node)
-    {
-        aio_list_for_each_entry(iter_fs_entry, &iter_driver->entries.node, node)
-        {
-            if (fs_entry == iter_fs_entry)
-                return AIO_SUCCESS;
-        }
-    }
-
-    return AIO_FS_NOT_FOUND;
 }

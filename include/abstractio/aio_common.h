@@ -32,9 +32,9 @@ struct aio_driver_descriptor_t
     enum aio_driver_type_t type;
 };
 
-struct aio_schemes_list_t
+struct aio_drivers_list_t
 {
-    uint8_t **schemes;
+    struct aio_driver_descriptor_t **drivers;
     uint32_t count;
 };
 

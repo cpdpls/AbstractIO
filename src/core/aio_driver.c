@@ -158,31 +158,31 @@ void destroy_driver_entry(struct aio_driver_entry *entry)
     }
 }
 
-AIO_Ret_t aio_getSchemes(struct aio_schemes_list_t **schemes)
+AIO_Ret_t aio_getDriversList(struct aio_drivers_list_t **drivers)
 {
     AIO_Ret_t status;
     struct aio_driver_entry *iter_driver;
     struct aio_driver *drv;
     uint32_t i;
 
-    if (schemes == NULL)
+    if (drivers == NULL)
     {
         status = AIO_BAD_INPUT_PTR;
         goto handle_exit;
     }
     
-    *schemes = (struct aio_schemes_list_t*)malloc(sizeof(struct aio_schemes_list_t));
+    *drivers = (struct aio_drivers_list_t*)malloc(sizeof(struct aio_drivers_list_t));
 
-    if (schemes == NULL)
+    if (*drivers == NULL)
     {
         status = AIO_ALLOC_FAIL;
         goto handle_exit;
     }
 
-    (*schemes)->count = driverCount;
-    (*schemes)->schemes = (uint8_t**)malloc(sizeof(uint8_t*)*driverCount);
+    (*drivers)->count = driverCount;
+    (*drivers)->drivers = (struct aio_driver_descriptor_t**)malloc(sizeof(struct aio_driver_descriptor_t*)*driverCount);
 
-    if ((*schemes)->schemes == NULL)
+    if ((*drivers)->drivers == NULL)
     {
         status = AIO_ALLOC_FAIL;
         goto alloc_cleanup;
@@ -193,13 +193,29 @@ AIO_Ret_t aio_getSchemes(struct aio_schemes_list_t **schemes)
     aio_list_for_each_entry(iter_driver, &drivers_list.node, node)
     {
         drv = iter_driver->driver;
-        (*schemes)->schemes[i] = (uint8_t*)malloc(sizeof(uint8_t) *(strlen(drv->scheme) + 1));
-        if ((*schemes)->schemes[i] == NULL)
+        (*drivers)->drivers[i] = (struct aio_driver_descriptor_t*)malloc(sizeof(struct aio_driver_descriptor_t));
+        if ((*drivers)->drivers[i] == NULL)
         {
             status = AIO_ALLOC_FAIL;
             goto alloc_cleanup;
         }
-        memcpy((*schemes)->schemes[i], drv->scheme, strlen(drv->scheme) + 1);
+
+        (*drivers)->drivers[i]->driver_scheme = (uint8_t*)malloc(sizeof(uint8_t) *(strlen(drv->scheme) + 1));
+        if ((*drivers)->drivers[i]->driver_scheme == NULL)
+        {
+            status = AIO_ALLOC_FAIL;
+            goto alloc_cleanup;
+        }
+        (*drivers)->drivers[i]->driver_name = (uint8_t*)malloc(sizeof(uint8_t) *(strlen(drv->driver_name) + 1));
+        if ((*drivers)->drivers[i]->driver_name == NULL)
+        {
+            status = AIO_ALLOC_FAIL;
+            goto alloc_cleanup;
+        }
+        memcpy((*drivers)->drivers[i]->driver_scheme, drv->scheme, strlen(drv->scheme) + 1);
+        memcpy((*drivers)->drivers[i]->driver_name, drv->driver_name, strlen(drv->driver_name) + 1);
+        (*drivers)->drivers[i]->type = drv->type;
+
         i++;
     }
 
@@ -208,119 +224,52 @@ AIO_Ret_t aio_getSchemes(struct aio_schemes_list_t **schemes)
 
 
 alloc_cleanup:
-    aio_destroySchemes(schemes);
+    aio_destroyDriversList(drivers);
 
 handle_exit:
     return status;
+
+
 }
 
-void aio_destroySchemes(struct aio_schemes_list_t **schemes)
+
+void aio_destroyDriversList(struct aio_drivers_list_t **drivers)
 {
     uint32_t i;
 
-    if (schemes != NULL)
+    if (drivers != NULL)
     {
-        if (*schemes != NULL)
+        if (*drivers != NULL)
         {
-            if ((*schemes)->schemes != NULL)
+            if ((*drivers)->drivers != NULL)
             {
-                for (i = 0 ; i < (*schemes)->count; i++)
+                for (i = 0 ; i < (*drivers)->count; i++)
                 {
-                    if ((*schemes)->schemes[i] != NULL)
+                    if ((*drivers)->drivers[i] != NULL)
                     {
-                        free((*schemes)->schemes[i]);
-                        (*schemes)->schemes[i] = NULL;
+                        if ((*drivers)->drivers[i]->driver_name != NULL)
+                        {
+                            free((*drivers)->drivers[i]->driver_name);
+                            (*drivers)->drivers[i]->driver_name = NULL;
+                        }
+                        if ((*drivers)->drivers[i]->driver_scheme != NULL)
+                        {
+                            free((*drivers)->drivers[i]->driver_scheme);
+                            (*drivers)->drivers[i]->driver_scheme = NULL;
+                        }
+
+                        free((*drivers)->drivers[i]);
+                        (*drivers)->drivers[i] = NULL;
                     }
                 }
     
-                free((*schemes)->schemes);
-                (*schemes)->schemes = NULL;
+                free((*drivers)->drivers);
+                (*drivers)->drivers = NULL;
             }
 
-            free(*schemes);
-            *schemes = NULL;
+            free(*drivers);
+            *drivers = NULL;
         }
     }
 
-}
-AIO_Ret_t aio_schemeToDriverDescriptor(const char *scheme_name, struct aio_driver_descriptor_t **descriptor)
-{
-    AIO_Ret_t status;
-    struct aio_driver_entry *iter_driver;
-    struct aio_driver *drv;
-
-    if (scheme_name == NULL || descriptor == NULL)
-    {
-        status = AIO_BAD_INPUT_PTR;
-        goto handle_exit;
-    }
-    
-
-    aio_list_for_each_entry(iter_driver, &drivers_list.node, node)
-    {
-        drv = iter_driver->driver;
-        
-        if (strcmp(drv->scheme, scheme_name) == 0)
-        {
-            *descriptor = (struct aio_driver_descriptor_t*)malloc(sizeof(struct aio_driver_descriptor_t));
-            if (*descriptor == NULL)
-            {
-                status = AIO_BAD_INPUT_PTR;
-                goto handle_exit;
-            }
-
-            (*descriptor)->driver_name = (uint8_t*)malloc(sizeof(uint8_t)*(strlen(drv->driver_name) + 1));
-            if ((*descriptor)->driver_name == NULL)
-            {
-                status = AIO_ALLOC_FAIL;
-                goto alloc_cleanup;
-            }
-
-            (*descriptor)->driver_scheme = (uint8_t*)malloc(sizeof(uint8_t)*(strlen(drv->scheme) + 1));
-            if ((*descriptor)->driver_scheme == NULL)
-            {
-                status = AIO_ALLOC_FAIL;
-                goto alloc_cleanup;
-            }
-
-            memcpy((*descriptor)->driver_name, drv->driver_name, strlen(drv->driver_name) + 1);
-            memcpy((*descriptor)->driver_scheme, drv->scheme, strlen(drv->scheme) + 1);
-            (*descriptor)->type = drv->type;
-
-            status = AIO_SUCCESS;
-            goto handle_exit;
-        }
-
-    }
-
-
-alloc_cleanup:
-
-handle_exit:
-
-    return status;
-
-}
-void aio_destroyDriverDescriptor(struct aio_driver_descriptor_t **descriptor)
-{
-    if (descriptor != NULL)
-    {
-        if (*descriptor != NULL)
-        {
-            if ((*descriptor)->driver_name != NULL)
-            {
-                free((*descriptor)->driver_name);
-                (*descriptor)->driver_name = NULL;
-            }
-
-            if ((*descriptor)->driver_scheme != NULL)
-            {
-                free((*descriptor)->driver_scheme);
-                (*descriptor)->driver_scheme = NULL;
-            }
-
-            free(*descriptor);
-            *descriptor = NULL;
-        }
-    }
 }

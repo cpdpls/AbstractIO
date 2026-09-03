@@ -4,6 +4,8 @@
 
 #include "aio_errno.h"
 #include "aio_common.h"
+#include "aio_utils.h"
+
 
 /* Forward declaration */
 typedef struct aio_fs aio_fs;
@@ -18,9 +20,4 @@ AIO_Ret_t aio_tell(struct aio_fs *fs, size_t *curr_offset);
 AIO_Ret_t aio_seek(struct aio_fs *fs, size_t offset, enum aio_whence_t whence);
 AIO_Ret_t aio_stat(struct aio_fs *fs, struct aio_stat *stat);
 
-AIO_Ret_t aio_getSchemes(struct aio_schemes_list_t **schemes);
-void aio_destroySchemes(struct aio_schemes_list_t **schemes);
-
-AIO_Ret_t aio_schemeToDriverDescriptor(const char *scheme_name, struct aio_driver_descriptor_t **descriptor);
-void aio_destroyDriverDescriptor(struct aio_driver_descriptor_t **descriptor);
 #endif

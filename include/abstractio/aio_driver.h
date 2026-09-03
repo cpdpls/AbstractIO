@@ -84,6 +84,7 @@ struct aio_driver
 };
 
 AIO_Ret_t aio_driver_register(struct aio_driver *driver);
-
+AIO_Ret_t aio_getDriversList(struct aio_drivers_list_t **drivers);
+void aio_destroyDriversList(struct aio_drivers_list_t **drivers);
 #endif
  

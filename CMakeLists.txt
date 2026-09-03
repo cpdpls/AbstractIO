@@ -9,9 +9,10 @@ target_sources( abstractio
                 ${CMAKE_CURRENT_LIST_DIR}/src/core/aio_driver.c
                 ${CMAKE_CURRENT_LIST_DIR}/src/core/aio_core.c
                 ${CMAKE_CURRENT_LIST_DIR}/src/core/aio_errno.c
-                ${CMAKE_CURRENT_LIST_DIR}/src/core/aio_utils.c
+                ${CMAKE_CURRENT_LIST_DIR}/src/core/aio_utils_int.c
                 ${CMAKE_CURRENT_LIST_DIR}/src/drivers/aio_file.c
                 ${CMAKE_CURRENT_LIST_DIR}/src/drivers/aio_tcp.c
+                ${CMAKE_CURRENT_LIST_DIR}/src/core/aio_utils.c
 )
 target_include_directories( abstractio
     PUBLIC
